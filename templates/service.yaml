@@ -1,15 +1,20 @@
+{{- $root := . -}}
+{{- range $name, $spec := .Values.services }}
+---
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "render-app-helm-charts.fullname" . }}
+  name: {{ include "x-gpu.fullname" . }}-{{ $name }}
   labels:
-    {{- include "render-app-helm-charts.labels" . | nindent 4 }}
+    {{- include "x-gpu.labels" . | nindent 4 }}
 spec:
-  type: {{ .Values.service.type }}
+  type: {{ $spec.type }}
   ports:
-    - port: {{ .Values.service.port }}
-      targetPort: http
+    - port: {{ $spec.port }}
+      targetPort: {{ $spec.targetPort }}
       protocol: TCP
       name: http
   selector:
-    {{- include "render-app-helm-charts.selectorLabels" . | nindent 4 }}
+    {{- include "x-gpu.selectorLabels" . | nindent 4 }}
+    app: {{ .Chart.Name }}-{{ $name }}
+{{- end }}

@@ -2,14 +2,14 @@
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: {{ include "render-app-helm-charts.fullname" . }}
+  name: {{ include "x-gpu.fullname" . }}
   labels:
-    {{- include "render-app-helm-charts.labels" . | nindent 4 }}
+    {{- include "x-gpu.labels" . | nindent 4 }}
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: {{ include "render-app-helm-charts.fullname" . }}
+    name: {{ include "x-gpu.fullname" . }}
   minReplicas: {{ .Values.autoscaling.minReplicas }}
   maxReplicas: {{ .Values.autoscaling.maxReplicas }}
   metrics:

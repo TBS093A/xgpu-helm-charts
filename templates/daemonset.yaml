@@ -1,16 +1,16 @@
 apiVersion: apps/v1
-kind: Deployment
+kind: DaemonSet
 metadata:
-  name: {{ include "render-app-helm-charts.fullname" . }}
+  name: {{ include "x-gpu.fullname" . }}
   labels:
-    {{- include "render-app-helm-charts.labels" . | nindent 4 }}
+    {{- include "x-gpu.labels" . | nindent 4 }}
 spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
   selector:
     matchLabels:
-      {{- include "render-app-helm-charts.selectorLabels" . | nindent 6 }}
+      {{- include "x-gpu.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       {{- with .Values.podAnnotations }}
@@ -18,24 +18,25 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       labels:
-        {{- include "render-app-helm-charts.selectorLabels" . | nindent 8 }}
+        {{- include "x-gpu.selectorLabels" . | nindent 8 }}
     spec:
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      serviceAccountName: {{ include "render-app-helm-charts.serviceAccountName" . }}
+      serviceAccountName: {{ include "x-gpu.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
-        - name: {{ .Chart.Name }}
+      {{- range $key, $val := .Values.images }}
+        - name: {{ .Chart.Name }}-{{ $key }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          image: "{{ $val.repository }}:{{ $val.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ $val.pullPolicy }}
           ports:
             - name: http
-              containerPort: {{ .Values.service.port }}
+              containerPort: {{ (index $.Values.services $key).port }}
               protocol: TCP
           livenessProbe:
             httpGet:
@@ -47,6 +48,7 @@ spec:
               port: http
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+      {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

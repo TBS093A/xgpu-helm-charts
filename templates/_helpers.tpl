@@ -1,7 +1,7 @@
 {{/*
 Expand the name of the chart.
 */}}
-{{- define "render-app-helm-charts.name" -}}
+{{- define "x-gpu.name" -}}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
@@ -10,7 +10,7 @@ Create a default fully qualified app name.
 We truncate at 63 chars because some Kubernetes name fields are limited to this (by the DNS naming spec).
 If release name contains chart name it will be used as a full name.
 */}}
-{{- define "render-app-helm-charts.fullname" -}}
+{{- define "x-gpu.fullname" -}}
 {{- if .Values.fullnameOverride }}
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
 {{- else }}
@@ -26,16 +26,16 @@ If release name contains chart name it will be used as a full name.
 {{/*
 Create chart name and version as used by the chart label.
 */}}
-{{- define "render-app-helm-charts.chart" -}}
+{{- define "x-gpu.chart" -}}
 {{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
 Common labels
 */}}
-{{- define "render-app-helm-charts.labels" -}}
-helm.sh/chart: {{ include "render-app-helm-charts.chart" . }}
-{{ include "render-app-helm-charts.selectorLabels" . }}
+{{- define "x-gpu.labels" -}}
+helm.sh/chart: {{ include "x-gpu.chart" . }}
+{{ include "x-gpu.selectorLabels" . }}
 {{- if .Chart.AppVersion }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 {{- end }}
@@ -45,17 +45,17 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{/*
 Selector labels
 */}}
-{{- define "render-app-helm-charts.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "render-app-helm-charts.name" . }}
+{{- define "x-gpu.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "x-gpu.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{/*
 Create the name of the service account to use
 */}}
-{{- define "render-app-helm-charts.serviceAccountName" -}}
+{{- define "x-gpu.serviceAccountName" -}}
 {{- if .Values.serviceAccount.create }}
-{{- default (include "render-app-helm-charts.fullname" .) .Values.serviceAccount.name }}
+{{- default (include "x-gpu.fullname" .) .Values.serviceAccount.name }}
 {{- else }}
 {{- default "default" .Values.serviceAccount.name }}
 {{- end }}
