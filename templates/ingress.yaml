@@ -1,9 +1,12 @@
-{{- if .Values.ingress.enabled -}}
+{{- $root := . -}}
+{{- range $name, $spec := .Values.ingress }}
+---
+{{- if $spec.enabled -}}
 {{- $fullName := include "x-gpu.fullname" . -}}
-{{- $svcPort := .Values.service.port -}}
-{{- if and .Values.ingress.className (not (semverCompare ">=1.18-0" .Capabilities.KubeVersion.GitVersion)) }}
-  {{- if not (hasKey .Values.ingress.annotations "kubernetes.io/ingress.class") }}
-  {{- $_ := set .Values.ingress.annotations "kubernetes.io/ingress.class" .Values.ingress.className}}
+{{- $svcPort := (index $.Values.services $name).port -}}
+{{- if and $spec.className (not (semverCompare ">=1.18-0" .Capabilities.KubeVersion.GitVersion)) }}
+  {{- if not (hasKey $spec.annotations "kubernetes.io/ingress.class") }}
+  {{- $_ := set $spec.annotations "kubernetes.io/ingress.class" $spec.className}}
   {{- end }}
 {{- end }}
 {{- if semverCompare ">=1.19-0" .Capabilities.KubeVersion.GitVersion -}}
@@ -18,17 +21,17 @@ metadata:
   name: {{ $fullName }}
   labels:
     {{- include "x-gpu.labels" . | nindent 4 }}
-  {{- with .Values.ingress.annotations }}
+  {{- with $spec.annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
   {{- end }}
 spec:
-  {{- if and .Values.ingress.className (semverCompare ">=1.18-0" .Capabilities.KubeVersion.GitVersion) }}
-  ingressClassName: {{ .Values.ingress.className }}
+  {{- if and $spec.className (semverCompare ">=1.18-0" .Capabilities.KubeVersion.GitVersion) }}
+  ingressClassName: {{ $spec.className }}
   {{- end }}
-  {{- if .Values.ingress.tls }}
+  {{- if $spec.tls }}
   tls:
-    {{- range .Values.ingress.tls }}
+    {{- range $spec.tls }}
     - hosts:
         {{- range .hosts }}
         - {{ . | quote }}
@@ -37,7 +40,7 @@ spec:
     {{- end }}
   {{- end }}
   rules:
-    {{- range .Values.ingress.hosts }}
+    {{- range $spec.hosts }}
     - host: {{ .host | quote }}
       http:
         paths:
@@ -58,4 +61,5 @@ spec:
               {{- end }}
           {{- end }}
     {{- end }}
+{{- end }}
 {{- end }}

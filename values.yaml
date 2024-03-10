@@ -65,48 +65,51 @@ ingress:
   backend-render:
     enabled: false
     className: ""
-    annotations: {}
-      # kubernetes.io/ingress.class: nginx
+    annotations: # {}
+      kubernetes.io/ingress.class: "nginx"
+      cert-manager.io/cluster-issuer: "letsencrypt-prod"
       # kubernetes.io/tls-acme: "true"
     hosts:
-      - host: chart-example.local
+      - host: x-gpu.backend.render.net
         paths:
           - path: /
             pathType: ImplementationSpecific
-    tls: []
-    #  - secretName: chart-example-tls
-    #    hosts:
-    #      - chart-example.local
+    tls:
+      - secretName: x-gpu-backend-render-tls
+        hosts:
+        - x-gpu.backend.render.net
   backend-auth:
     enabled: false
     className: ""
-    annotations: {}
-      # kubernetes.io/ingress.class: nginx
+    annotations: # {}
+      kubernetes.io/ingress.class: "nginx"
+      cert-manager.io/cluster-issuer: "letsencrypt-prod"
       # kubernetes.io/tls-acme: "true"
     hosts:
-      - host: chart-example.local
+      - host: x-gpu.backend.auth.net
         paths:
           - path: /
             pathType: ImplementationSpecific
-    tls: []
-    #  - secretName: chart-example-tls
-    #    hosts:
-    #      - chart-example.local
+    tls:
+      - secretName: x-gpu-backend-auth-tls
+        hosts:
+        - x-gpu.backend.auth.net
   frontend:
     enabled: false
     className: ""
-    annotations: {}
-      # kubernetes.io/ingress.class: nginx
+    annotations: # {}
+      kubernetes.io/ingress.class: "nginx"
+      cert-manager.io/cluster-issuer: "letsencrypt-prod"
       # kubernetes.io/tls-acme: "true"
     hosts:
-      - host: chart-example.local
+      - host: x-gpu.net
         paths:
           - path: /
             pathType: ImplementationSpecific
-    tls: []
-    #  - secretName: chart-example-tls
-    #    hosts:
-    #      - chart-example.local
+    tls:
+      - secretName: x-gpu-frontend-tls
+        hosts:
+        - x-gpu.net
 
 resources: {}
   # We usually recommend not to specify default resources and to leave this as a conscious
