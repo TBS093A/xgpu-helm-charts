@@ -135,3 +135,11 @@ nodeSelector: {}
 tolerations: []
 
 affinity: {}
+
+databases:
+  postgresql:
+    host: ""
+    port: ""
+    user: ""
+    password: ""
+    database: ""
