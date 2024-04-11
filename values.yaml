@@ -67,7 +67,7 @@ ingress:
     className: ""
     annotations: # {}
       kubernetes.io/ingress.class: "nginx"
-      cert-manager.io/cluster-issuer: "letsencrypt-prod"
+      cert-manager.io/cluster-issuer: "letsencrypt-staging"
       # kubernetes.io/tls-acme: "true"
     hosts:
       - host: x-gpu.backend.render.net
@@ -83,7 +83,7 @@ ingress:
     className: ""
     annotations: # {}
       kubernetes.io/ingress.class: "nginx"
-      cert-manager.io/cluster-issuer: "letsencrypt-prod"
+      cert-manager.io/cluster-issuer: "letsencrypt-staging"
       # kubernetes.io/tls-acme: "true"
     hosts:
       - host: x-gpu.backend.auth.net
@@ -99,7 +99,7 @@ ingress:
     className: ""
     annotations: # {}
       kubernetes.io/ingress.class: "nginx"
-      cert-manager.io/cluster-issuer: "letsencrypt-prod"
+      cert-manager.io/cluster-issuer: "letsencrypt-staging"
       # kubernetes.io/tls-acme: "true"
     hosts:
       - host: x-gpu.net
