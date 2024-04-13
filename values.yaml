@@ -9,17 +9,17 @@ images:
     repository: 00x097/x-gpu-backend-render
     pullPolicy: IfNotPresent
     # Overrides the image tag whose default is the chart appVersion.
-    tag: ""
+    tag: "latest"
   backend-auth:
     repository: 00x097/x-gpu-backend-auth
     pullPolicy: IfNotPresent
     # Overrides the image tag whose default is the chart appVersion.
-    tag: ""
+    tag: "latest"
   frontend:
     repository: 00x097/x-gpu-frontend
     pullPolicy: IfNotPresent
     # Overrides the image tag whose default is the chart appVersion.
-    tag: ""
+    tag: "latest"
 
 imagePullSecrets: []
 nameOverride: ""
