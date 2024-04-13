@@ -11,13 +11,13 @@ spec:
     - name: wget
       image: busybox
       command: ['wget']
-      args: ['{{ include "x-gpu.fullname" . }}:{{ .Values.services.backend-auth.port }}']
+      args: ['{{ include "x-gpu.fullname" . }}:{{ index .Values.services.backend-auth port }}']
     - name: wget
       image: busybox
       command: ['wget']
-      args: ['{{ include "x-gpu.fullname" . }}:{{ .Values.services.backend-render.port }}']
+      args: ['{{ include "x-gpu.fullname" . }}:{{ index .Values.services.backend-render port }}']
     - name: wget
       image: busybox
       command: ['wget']
-      args: ['{{ include "x-gpu.fullname" . }}:{{ .Values.services.frontend.port }}']
+      args: ['{{ include "x-gpu.fullname" . }}:{{ index .Values.services.frontend port }}']
   restartPolicy: Never
