@@ -5,12 +5,12 @@
 replicaCount: 1
 
 images:
-  backend-render:
+  backend_render:
     repository: 00x097/x-gpu-backend-render
     pullPolicy: IfNotPresent
     # Overrides the image tag whose default is the chart appVersion.
     tag: "latest"
-  backend-auth:
+  backend_auth:
     repository: 00x097/x-gpu-backend-auth
     pullPolicy: IfNotPresent
     # Overrides the image tag whose default is the chart appVersion.
@@ -48,11 +48,11 @@ securityContext: {}
   # runAsUser: 1000
 
 services:
-  backend-render:
+  backend_render:
     type: ClusterIP
     targetPort: 9090
     port: 80
-  backend-auth:
+  backend_auth:
     type: ClusterIP
     targetPort: 9090
     port: 80
