@@ -22,8 +22,8 @@ images:
     tag: "latest"
 
 imagePullSecrets: []
-nameOverride: "x-gpu"
-fullnameOverride: "x-gpu"
+nameOverride: x-gpu
+fullnameOverride: x-gpu
 
 serviceAccount:
   # Specifies whether a service account should be created
