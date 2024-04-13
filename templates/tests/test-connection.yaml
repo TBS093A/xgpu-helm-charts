@@ -1,9 +1,9 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  name: "{{ include "render-app-helm-charts.fullname" . }}-test-connection"
+  name: "{{ include "x-gpu.fullname" . }}-test-connection"
   labels:
-    {{- include "render-app-helm-charts.labels" . | nindent 4 }}
+    {{- include "x-gpu.labels" . | nindent 4 }}
   annotations:
     "helm.sh/hook": test
 spec:
@@ -11,5 +11,13 @@ spec:
     - name: wget
       image: busybox
       command: ['wget']
-      args: ['{{ include "render-app-helm-charts.fullname" . }}:{{ .Values.service.port }}']
+      args: ['{{ include "x-gpu.fullname" . }}:{{ .Values.services.backend-auth.port }}']
+    - name: wget
+      image: busybox
+      command: ['wget']
+      args: ['{{ include "x-gpu.fullname" . }}:{{ .Values.services.backend-render.port }}']
+    - name: wget
+      image: busybox
+      command: ['wget']
+      args: ['{{ include "x-gpu.fullname" . }}:{{ .Values.services.frontend.port }}']
   restartPolicy: Never
