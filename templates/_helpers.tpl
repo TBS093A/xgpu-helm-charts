@@ -34,7 +34,7 @@ Create chart name and version as used by the chart label.
 Common labels
 */}}
 {{- define "x-gpu.labels" -}}
-helm.sh/chart: {{ include "x-gpu.chart" . }}
+helm.sh/chart: {{ include "x-gpu.name" . }}
 {{ include "x-gpu.selectorLabels" . }}
 {{- if (($.Chart).appVersion) }}
 app.kubernetes.io/version: {{ (($.Chart).appVersion) | quote }}
