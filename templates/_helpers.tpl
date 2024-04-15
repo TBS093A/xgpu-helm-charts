@@ -2,7 +2,7 @@
 Expand the name of the chart.
 */}}
 {{- define "x-gpu.name" -}}
-{{- default $.Chart.name $.Values.nameOverride | trunc 63 | trimSuffix "-" }}
+{{- default (($.Chart).name) (($.Values).nameOverride) | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
@@ -27,14 +27,14 @@ If release name contains chart name it will be used as a full name.
 Create chart name and version as used by the chart label.
 */}}
 {{- define "x-gpu.chart" -}}
-{{- printf "%s-%s" (($.Chart).name) (($.Chart).Version) | replace "+" "_" | trunc 63 | trimSuffix "-" }}
+{{- printf "%s-%s" (($.Chart).name) (($.Chart).version) | replace "+" "_" | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
 Common labels
 */}}
 {{- define "x-gpu.labels" -}}
-helm.sh/chart: {{ include "x-gpu.name" . }}
+helm.sh/chart: {{ include "x-gpu.chart" . }}
 {{ include "x-gpu.selectorLabels" . }}
 {{- if (($.Chart).appVersion) }}
 app.kubernetes.io/version: {{ (($.Chart).appVersion) | quote }}
