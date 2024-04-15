@@ -2,7 +2,7 @@
 Expand the name of the chart.
 */}}
 {{- define "x-gpu.name" -}}
-{{- default $.Chart.Name $.Values.nameOverride | trunc 63 | trimSuffix "-" }}
+{{- default $.Chart.name $.Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
@@ -36,8 +36,8 @@ Common labels
 {{- define "x-gpu.labels" -}}
 helm.sh/chart: {{ include "x-gpu.chart" . }}
 {{ include "x-gpu.selectorLabels" . }}
-{{- if (($.Chart).AppVersion) }}
-app.kubernetes.io/version: {{ (($.Chart).AppVersion) | quote }}
+{{- if (($.Chart).appVersion) }}
+app.kubernetes.io/version: {{ (($.Chart).appVersion) | quote }}
 {{- end }}
 app.kubernetes.io/managed-by: {{ (($.Release).Service) }}
 {{- end }}
