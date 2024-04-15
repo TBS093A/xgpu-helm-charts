@@ -2,7 +2,7 @@
 Expand the name of the chart.
 */}}
 {{- define "x-gpu.name" -}}
-{{- default (($.Chart).Name) (($.Values).nameOverride) | trunc 63 | trimSuffix "-" }}
+{{- default ((.Chart).Name) ((.Values).nameOverride) | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
@@ -11,10 +11,11 @@ We truncate at 63 chars because some Kubernetes name fields are limited to this 
 If release name contains chart name it will be used as a full name.
 */}}
 {{- define "x-gpu.fullname" -}}
-{{- if (($.Values).fullnameOverride) }}
-{{- (($.Values).fullnameOverride) | trunc 63 | trimSuffix "-" }}
+{{- printf "Debug: ((Values).fullnameOverride)=%s, ((Values).nameOverride)=%s, ((Chart).Name)=%s, ((Release).Name)=%s\n" (($.Values).fullnameOverride) (($.Values).nameOverride) (($.Chart).Name) (($.Release).Name) -}}
+{{- if ((.Values).fullnameOverride) }}
+{{- ((.Values).fullnameOverride) | trunc 63 | trimSuffix "-" }}
 {{- else }}
-{{- $name := default (($.Chart).Name) (($.Values).nameOverride) }}
+{{- $name := default ((.Chart).Name) ((.Values).nameOverride) | quote }}
 {{- if contains $name ((.Release).Name) }}
 {{- ((.Release).Name) | trunc 63 | trimSuffix "-" }}
 {{- else }}
@@ -27,7 +28,7 @@ If release name contains chart name it will be used as a full name.
 Create chart name and version as used by the chart label.
 */}}
 {{- define "x-gpu.chart" -}}
-{{- printf "%s-%s" (($.Chart).Name) (($.Chart).Version) | replace "+" "_" | trunc 63 | trimSuffix "-" }}
+{{- printf "%s-%s" ((.Chart).Name) ((.Chart).Version) | replace "+" "_" | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
@@ -36,8 +37,8 @@ Common labels
 {{- define "x-gpu.labels" -}}
 helm.sh/chart: {{ include "x-gpu.chart" . }}
 {{ include "x-gpu.selectorLabels" . }}
-{{- if (($.Chart).AppVersion) }}
-app.kubernetes.io/version: {{ (($.Chart).AppVersion) | quote }}
+{{- if ((.Chart).AppVersion) }}
+app.kubernetes.io/version: {{ ((.Chart).AppVersion) | quote }}
 {{- end }}
 app.kubernetes.io/managed-by: {{ ((.Release).Service) }}
 {{- end }}
@@ -54,9 +55,9 @@ app.kubernetes.io/instance: {{ ((.Release).Name) }}
 Create the name of the service account to use
 */}}
 {{- define "x-gpu.serviceAccountName" -}}
-{{- if (($.Values.serviceAccount).create) }}
-{{- default (include "x-gpu.fullname" .) (($.Values.serviceAccount).name) }}
+{{- if ((.Values.serviceAccount).create) }}
+{{- default (include "x-gpu.fullname" .) ((.Values.serviceAccount).name) }}
 {{- else }}
-{{- default "default" (($.Values.serviceAccount).name) }}
+{{- default "default" ((.Values.serviceAccount).name) }}
 {{- end }}
 {{- end }}
