@@ -2,7 +2,7 @@
 {{- range $name, $spec := .Values.ingress }}
 ---
 {{- if $spec.enabled -}}
-{{- $fullName := include "x-gpu.fullname" . -}}
+{{- $fullName := include "xgpu.fullname" . -}}
 {{- $svcPort := (index $.Values.services $name).port -}}
 {{- if and $spec.className (not (semverCompare ">=1.18-0" .Capabilities.KubeVersion.GitVersion)) }}
   {{- if not (hasKey $spec.annotations "kubernetes.io/ingress.class") }}
@@ -20,7 +20,7 @@ kind: Ingress
 metadata:
   name: {{ $fullName }}
   labels:
-    {{- include "x-gpu.labels" . | nindent 4 }}
+    {{- include "xgpu.labels" . | nindent 4 }}
   {{- with $spec.annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}

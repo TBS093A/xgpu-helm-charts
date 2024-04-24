@@ -1,45 +1,46 @@
 {{- $root := . -}}
-{{- range $name, $spec := .Values.images }}
----
+{{- range $name, $spec := ((.Values).images) }}
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
-  name: {{ include "x-gpu.fullname" . }}-{{ $name }}
+  name: {{ include "xgpu.fullname" . }}-{{ $name }}
   labels:
-    {{- include "x-gpu.labels" . | nindent 4 }}
+    {{- include "xgpu.labels" . | nindent 4 }}
 spec:
-  {{- if not .Values.autoscaling.enabled }}
-  replicas: {{ .Values.replicaCount }}
+  {{- if not (((.Values).autoscaling).enabled) }}
+  replicas: {{ ((.Values).replicaCount) }}
   {{- end }}
   selector:
     matchLabels:
-      {{- include "x-gpu.selectorLabels" . | nindent 6 }}
+      {{- include "xgpu.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      {{- with .Values.podAnnotations }}
+      {{- with ((.Values).podAnnotations) }}
       annotations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       labels:
-        {{- include "x-gpu.selectorLabels" . | nindent 8 }}
+        {{- include "xgpu.selectorLabels" . | nindent 8 }}
     spec:
-      {{- with .Values.imagePullSecrets }}
+      {{- with ((.Values).imagePullSecrets) }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      serviceAccountName: {{ include "x-gpu.serviceAccountName" . }}
+      serviceAccountName: {{- include "xgpu.serviceAccountName" . }}
       securityContext:
-        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+        {{- toYaml ((.Values).podSecurityContext) | nindent 8 }}
       containers:
-        - name: {{ .Chart.Name }}-{{ $name }}
+        - name: {{- (($.Chart).Name) }}-{{ $name }}
           securityContext:
-            {{- toYaml .Values.securityContext | nindent 12 }}
+            {{- toYaml ((.Values).securityContext) | nindent 12 }}
           image: "{{ $spec.repository }}:{{ $spec.tag }}"
           imagePullPolicy: {{ $spec.pullPolicy }}
+          {{- if and ((.Values).services) (index ((.Values).services) $name) }}
           ports:
             - name: http
-              containerPort: {{ (index $.Values.services $name).targetPort }}
+              containerPort: {{ (index ((.Values).services) $name).targetPort }}
               protocol: TCP
+          {{- end }}
           livenessProbe:
             httpGet:
               path: /
@@ -49,16 +50,16 @@ spec:
               path: /
               port: http
           resources:
-            {{- toYaml .Values.resources | nindent 12 }}
-      {{- with .Values.nodeSelector }}
+            {{- toYaml ((.Values).resources) | nindent 12 }}
+      {{- with ((.Values).nodeSelector) }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.affinity }}
+      {{- with ((.Values).affinity) }}
       affinity:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.tolerations }}
+      {{- with ((.Values).tolerations) }}
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}

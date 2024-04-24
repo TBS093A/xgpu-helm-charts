@@ -6,24 +6,24 @@ replicaCount: 1
 
 images:
   backend_render:
-    repository: 00x097/x-gpu-backend-render
+    repository: 00x097/xgpu-backend-render
     pullPolicy: IfNotPresent
     # Overrides the image tag whose default is the chart appVersion.
     tag: "latest"
   backend_auth:
-    repository: 00x097/x-gpu-backend-auth
+    repository: 00x097/xgpu-backend-auth
     pullPolicy: IfNotPresent
     # Overrides the image tag whose default is the chart appVersion.
     tag: "latest"
   frontend:
-    repository: 00x097/x-gpu-frontend
+    repository: 00x097/xgpu-frontend
     pullPolicy: IfNotPresent
     # Overrides the image tag whose default is the chart appVersion.
     tag: "latest"
 
 imagePullSecrets: []
-nameOverride: x-gpu
-fullnameOverride: x-gpu
+nameOverride: "xgpu"
+fullnameOverride: "xgpu"
 
 serviceAccount:
   # Specifies whether a service account should be created
@@ -70,14 +70,14 @@ ingress:
       cert-manager.io/cluster-issuer: "letsencrypt-staging"
       # kubernetes.io/tls-acme: "true"
     hosts:
-      - host: x-gpu.backend.render.net
+      - host: xgpu.backend.render.net
         paths:
           - path: /
             pathType: ImplementationSpecific
     tls:
-      - secretName: x-gpu-backend-render-tls
+      - secretName: xgpu-backend-render-tls
         hosts:
-        - x-gpu.backend.render.net
+        - xgpu.backend.render.net
   backend-auth:
     enabled: false
     className: ""
@@ -86,14 +86,14 @@ ingress:
       cert-manager.io/cluster-issuer: "letsencrypt-staging"
       # kubernetes.io/tls-acme: "true"
     hosts:
-      - host: x-gpu.backend.auth.net
+      - host: xgpu.backend.auth.net
         paths:
           - path: /
             pathType: ImplementationSpecific
     tls:
-      - secretName: x-gpu-backend-auth-tls
+      - secretName: xgpu-backend-auth-tls
         hosts:
-        - x-gpu.backend.auth.net
+        - xgpu.backend.auth.net
   frontend:
     enabled: false
     className: ""
@@ -102,14 +102,14 @@ ingress:
       cert-manager.io/cluster-issuer: "letsencrypt-staging"
       # kubernetes.io/tls-acme: "true"
     hosts:
-      - host: x-gpu.net
+      - host: xgpu.net
         paths:
           - path: /
             pathType: ImplementationSpecific
     tls:
-      - secretName: x-gpu-frontend-tls
+      - secretName: xgpu-frontend-tls
         hosts:
-        - x-gpu.net
+        - xgpu.net
 
 resources: {}
   # We usually recommend not to specify default resources and to leave this as a conscious
