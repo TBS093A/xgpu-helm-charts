@@ -1,3 +1,4 @@
+---
 apiVersion: v2
 Name: "xgpu"
 Description: "A Helm chart for Kubernetes"

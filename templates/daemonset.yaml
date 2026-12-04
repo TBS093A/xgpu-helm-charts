@@ -1,3 +1,4 @@
+---
 {{- $root := . -}}
 {{- range $name, $spec := ((.Values).images) }}
 apiVersion: apps/v1
@@ -8,7 +9,7 @@ metadata:
     {{- include "xgpu.labels" . | nindent 4 }}
 spec:
   {{- if not (((.Values).autoscaling).enabled) }}
-  replicas: {{ ((.Values).replicaCount) }}
+  replicas: "{{ ((.Values).replicaCount) }}"
   {{- end }}
   selector:
     matchLabels:
@@ -30,27 +31,27 @@ spec:
       securityContext:
         {{- toYaml ((.Values).podSecurityContext) | nindent 8 }}
       containers:
-        - name: {{- (($.Chart).Name) }}-{{ $name }}
-          securityContext:
-            {{- toYaml ((.Values).securityContext) | nindent 12 }}
-          image: "{{ $spec.repository }}:{{ $spec.tag }}"
-          imagePullPolicy: {{ $spec.pullPolicy }}
-          {{- if and ((.Values).services) (index ((.Values).services) $name) }}
-          ports:
-            - name: http
-              containerPort: {{ (index ((.Values).services) $name).targetPort }}
-              protocol: TCP
-          {{- end }}
-          livenessProbe:
-            httpGet:
-              path: /
-              port: http
-          readinessProbe:
-            httpGet:
-              path: /
-              port: http
-          resources:
-            {{- toYaml ((.Values).resources) | nindent 12 }}
+      - name: {{- (($.Chart).Name) }}-{{ $name }}
+        securityContext:
+          {{- toYaml ((.Values).securityContext) | nindent 12 }}
+        image: "{{ $spec.repository }}:{{ $spec.tag }}"
+        imagePullPolicy: {{ $spec.pullPolicy }}
+        {{- if and ((.Values).services) (index ((.Values).services) $name) }}
+        ports:
+        - name: http
+          containerPort: {{ (index ((.Values).services) $name).targetPort }}
+          protocol: TCP
+        {{- end }}
+        livenessProbe:
+          httpGet:
+            path: /
+            port: http
+        readinessProbe:
+          httpGet:
+            path: /
+            port: http
+        resources:
+          {{- toYaml ((.Values).resources) | nindent 12 }}
       {{- with ((.Values).nodeSelector) }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
