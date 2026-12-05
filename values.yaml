@@ -1,146 +1,164 @@
----
-# Default values for render-app-helm-charts.
-# This is a YAML-formatted file.
-# Declare variables to be passed into your templates.
-
-replicaCount: 1
+# xgpu chart values.
+#
+# The release pipelines of render-app-backend and render-app-frontend bump
+# images.<key>.repository and images.<key>.tag in this file (keys: backend, frontend).
 
 images:
-  backend_render:
-    repository: 00x097/xgpu-backend-render
-    pullPolicy: IfNotPresent
-    # Overrides the image tag whose default is the chart appVersion.
+  backend:
+    repository: ghcr.io/tbs093a/render-app-backend
     tag: "latest"
-  backend_auth:
-    repository: 00x097/xgpu-backend-auth
     pullPolicy: IfNotPresent
-    # Overrides the image tag whose default is the chart appVersion.
-    tag: "latest"
   frontend:
-    repository: 00x097/xgpu-frontend
-    pullPolicy: IfNotPresent
-    # Overrides the image tag whose default is the chart appVersion.
+    repository: ghcr.io/tbs093a/render-app-frontend
     tag: "latest"
+    pullPolicy: IfNotPresent
 
 imagePullSecrets: []
-nameOverride: "xgpu"
-fullnameOverride: "xgpu"
+nameOverride: ""
+fullnameOverride: ""
+
+# --- control plane ---------------------------------------------------------------------------------
+
+backend:
+  # Replicas are safe: migrations take an advisory lock and the scheduler runs one pass at a time.
+  replicaCount: 2
+  port: 9090
+  # Settings passed as environment variables (see application_v2/xgpu/config.py).
+  config:
+    XGPU_AUTO_MIGRATE: "true"
+    XGPU_BACKGROUND_LOOPS: "true"
+    XGPU_EVENT_BUS: redis
+    XGPU_STORAGE_BACKEND: minio
+    XGPU_STORAGE_BUCKET: xgpu
+    # XGPU_BLENDER_IMAGE: registry/xgpu-blender:4.2   (image the blender-render workload runs)
+    # XGPU_FFMPEG_IMAGE: registry/xgpu-ffmpeg:6.1     (image the video-encode workload runs)
+    XGPU_LEASE_SECONDS: "60"
+    XGPU_HEARTBEAT_TIMEOUT: "30"
+    XGPU_SCHEDULER_INTERVAL: "2"
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 75
+  podAnnotations: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+frontend:
+  enabled: true
+  replicaCount: 1
+  port: 8080
+  resources:
+    requests: { cpu: 20m, memory: 32Mi }
+    limits: { memory: 128Mi }
+  podAnnotations: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Secrets: either let the chart create them from secrets.values, or point existingSecret at a
+# Secret you manage (sealed-secrets, external-secrets...) with the same keys.
+secrets:
+  existingSecret: ""
+  values:
+    SECRET_KEY: ""                 # required: `openssl rand -hex 32`
+    XGPU_SUPER_ADMIN_USERNAME: ""
+    XGPU_SUPER_ADMIN_PASSWORD: ""
+    XGPU_SUPER_ADMIN_EMAIL: ""
+    POSTGRESQL_PASSWORD: ""        # also used by the in-cluster PostgreSQL when enabled
+    MINIO_ADMIN_SECRET_KEY: ""     # also used by the in-cluster MinIO when enabled
+
+# --- external services ------------------------------------------------------------------------------
+# Used when the matching in-cluster dependency below is disabled.
+
+external:
+  postgresql:
+    host: ""                       # host:port
+    database: xgpu
+    username: xgpu
+  redis:
+    url: ""                        # redis://host:6379/0
+  minio:
+    endpoint: ""                   # host:port, any S3-compatible endpoint
+    secure: true
+    accessKey: ""
+
+# --- in-cluster dependencies (development / small installs) -----------------------------------------
+# Official images, one StatefulSet each. For production prefer managed services (external.*).
+
+postgresql:
+  enabled: true
+  image: postgres:16
+  port: 5432
+  database: xgpu
+  username: xgpu
+  storage: 8Gi
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+
+redis:
+  enabled: true
+  image: redis:7
+  port: 6379
+  storage: 1Gi
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+
+minio:
+  enabled: true
+  # MinIO no longer publishes images on Docker Hub / quay.io; Chainguard's build, pinned by digest
+  # (entrypoint is the minio binary, runs as uid 65532).
+  image: chainguard/minio@sha256:7cba7a29c46ea160cf4680fec4071732fb46837c2ef403bd322cd8ed8a7c2589
+  port: 9000
+  accessKey: xgpu
+  storage: 20Gi
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+
+storageClassName: ""
+
+# --- exposure ----------------------------------------------------------------------------------------
+
+service:
+  type: ClusterIP
+
+# One Ingress per component. Agents on GPU nodes and browsers both talk to the backend host.
+ingress:
+  className: nginx
+  annotations: {}
+  backend:
+    enabled: false
+    host: api.xgpu.example.com
+    tlsSecretName: ""
+  frontend:
+    enabled: false
+    host: xgpu.example.com
+    tlsSecretName: ""
+  minio:
+    # Presigned URLs point at external.minio.endpoint / the MinIO host: agents and browsers must
+    # reach it, so expose it when MinIO runs in the cluster.
+    enabled: false
+    host: storage.xgpu.example.com
+    tlsSecretName: ""
+
+serviceMonitor:
+  enabled: false                   # requires the Prometheus Operator CRDs
+  interval: 30s
 
 serviceAccount:
-  # Specifies whether a service account should be created
   create: true
-  # Annotations to add to the service account
-  annotations: {}
-  # The name of the service account to use.
-  # If not set and create is true, a name is generated using the fullname template
   name: ""
+  annotations: {}
 
-podAnnotations: {}
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile: { type: RuntimeDefault }
 
-podSecurityContext: {}
-  # fsGroup: 2000
-
-securityContext: {}
-  # capabilities:
-  #   drop:
-  #   - ALL
-  # readOnlyRootFilesystem: true
-  # runAsNonRoot: true
-  # runAsUser: 1000
-
-services:
-  backend_render:
-    type: ClusterIP
-    targetPort: 9090
-    port: 80
-  backend_auth:
-    type: ClusterIP
-    targetPort: 9090
-    port: 80
-  frontend:
-    type: ClusterIP
-    targetPort: 80
-    port: 80
-
-ingress:
-  backend-render:
-    enabled: false
-    className: ""
-    annotations: # {}
-      kubernetes.io/ingress.class: "nginx"
-      cert-manager.io/cluster-issuer: "letsencrypt-staging"
-      # kubernetes.io/tls-acme: "true"
-    hosts:
-      - host: xgpu.backend.render.net
-        paths:
-          - path: /
-            pathType: ImplementationSpecific
-    tls:
-      - secretName: xgpu-backend-render-tls
-        hosts:
-        - xgpu.backend.render.net
-  backend-auth:
-    enabled: false
-    className: ""
-    annotations: # {}
-      kubernetes.io/ingress.class: "nginx"
-      cert-manager.io/cluster-issuer: "letsencrypt-staging"
-      # kubernetes.io/tls-acme: "true"
-    hosts:
-      - host: xgpu.backend.auth.net
-        paths:
-          - path: /
-            pathType: ImplementationSpecific
-    tls:
-      - secretName: xgpu-backend-auth-tls
-        hosts:
-        - xgpu.backend.auth.net
-  frontend:
-    enabled: false
-    className: ""
-    annotations: # {}
-      kubernetes.io/ingress.class: "nginx"
-      cert-manager.io/cluster-issuer: "letsencrypt-staging"
-      # kubernetes.io/tls-acme: "true"
-    hosts:
-      - host: xgpu.net
-        paths:
-          - path: /
-            pathType: ImplementationSpecific
-    tls:
-      - secretName: xgpu-frontend-tls
-        hosts:
-        - xgpu.net
-
-resources: {}
-  # We usually recommend not to specify default resources and to leave this as a conscious
-  # choice for the user. This also increases chances charts run on environments with little
-  # resources, such as Minikube. If you do want to specify resources, uncomment the following
-  # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
-  # limits:
-  #   cpu: 100m
-  #   memory: 128Mi
-  # requests:
-  #   cpu: 100m
-  #   memory: 128Mi
-
-autoscaling:
-  enabled: false
-  minReplicas: 1
-  maxReplicas: 100
-  targetCPUUtilizationPercentage: 80
-  # targetMemoryUtilizationPercentage: 80
-
-nodeSelector: {}
-
-tolerations: []
-
-affinity: {}
-
-databases:
-  postgresql:
-    host: ""
-    port: ""
-    user: ""
-    password: ""
-    database: ""
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: { drop: [ALL] }

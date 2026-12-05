@@ -1,0 +1,9 @@
+# Values used to lint and render the chart in CI (`helm lint --values ci/test-values.yaml`).
+secrets:
+  values:
+    SECRET_KEY: ci-secret
+    POSTGRESQL_PASSWORD: ci-password
+    MINIO_ADMIN_SECRET_KEY: ci-minio-secret
+    XGPU_SUPER_ADMIN_USERNAME: admin
+    XGPU_SUPER_ADMIN_PASSWORD: admin
+    XGPU_SUPER_ADMIN_EMAIL: admin@example.com
