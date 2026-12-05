@@ -1,0 +1,21 @@
+{{- $ctx := dict "ctx" . "component" "backend" -}}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "xgpu.componentName" $ctx }}-test
+  labels: {{- include "xgpu.labels" $ctx | nindent 4 }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  securityContext: {{- toYaml .Values.podSecurityContext | nindent 4 }}
+  containers:
+    - name: openapi-and-metrics
+      image: curlimages/curl:8.11.1
+      securityContext: {{- toYaml .Values.containerSecurityContext | nindent 8 }}
+      command: [sh, -c]
+      args:
+        - >-
+          curl -fsS -o /dev/null http://{{ include "xgpu.componentName" $ctx }}/openapi.json &&
+          curl -fsS http://{{ include "xgpu.componentName" $ctx }}/metrics | grep -q xgpu_scheduler_passes_total

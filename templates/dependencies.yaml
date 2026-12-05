@@ -1,0 +1,108 @@
+{{- /*
+In-cluster PostgreSQL, Redis and MinIO: one StatefulSet + Service each, rendered from one template.
+Only what differs between them is listed in $specs.
+*/ -}}
+{{- $secret := include "xgpu.secretName" . -}}
+{{- $specs := dict
+  "postgresql" (dict
+    "uid" 999
+    "dataPath" "/var/lib/postgresql/data"
+    "args" (list)
+    "env" (list
+      (dict "name" "POSTGRES_DB" "value" .Values.postgresql.database)
+      (dict "name" "POSTGRES_USER" "value" .Values.postgresql.username)
+      (dict "name" "POSTGRES_PASSWORD" "valueFrom" (dict "secretKeyRef" (dict "name" $secret "key" "POSTGRESQL_PASSWORD")))
+      (dict "name" "PGDATA" "value" "/var/lib/postgresql/data/pgdata"))
+    "probe" (dict "exec" (dict "command" (list "pg_isready" "-U" .Values.postgresql.username))))
+  "redis" (dict
+    "uid" 999
+    "dataPath" "/data"
+    "args" (list "redis-server" "--appendonly" "yes")
+    "env" (list)
+    "probe" (dict "exec" (dict "command" (list "redis-cli" "ping"))))
+  "minio" (dict
+    "uid" 1000
+    "dataPath" "/data"
+    "args" (list "server" "/data")
+    "env" (list
+      (dict "name" "MINIO_ROOT_USER" "value" .Values.minio.accessKey)
+      (dict "name" "MINIO_ROOT_PASSWORD" "valueFrom" (dict "secretKeyRef" (dict "name" $secret "key" "MINIO_ADMIN_SECRET_KEY"))))
+    "probe" (dict "httpGet" (dict "path" "/minio/health/ready" "port" "main")))
+-}}
+{{- range $component := list "postgresql" "redis" "minio" }}
+{{- $values := index $.Values $component }}
+{{- if $values.enabled }}
+{{- $spec := index $specs $component }}
+{{- $ctx := dict "ctx" $ "component" $component }}
+{{- $name := include "xgpu.componentName" $ctx }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels: {{- include "xgpu.labels" $ctx | nindent 4 }}
+spec:
+  serviceName: {{ $name }}
+  replicas: 1
+  selector:
+    matchLabels: {{- include "xgpu.selectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "xgpu.selectorLabels" $ctx | nindent 8 }}
+    spec:
+      securityContext:
+        runAsUser: {{ $spec.uid }}
+        runAsGroup: {{ $spec.uid }}
+        fsGroup: {{ $spec.uid }}
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: {{ $component }}
+          image: {{ $values.image }}
+          {{- with $spec.args }}
+          args: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with $spec.env }}
+          env: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          ports:
+            - name: main
+              containerPort: {{ $values.port }}
+          readinessProbe:
+            {{- toYaml $spec.probe | nindent 12 }}
+            periodSeconds: 10
+          livenessProbe:
+            {{- toYaml $spec.probe | nindent 12 }}
+            periodSeconds: 30
+            failureThreshold: 5
+          resources: {{- toYaml $values.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: {{ $spec.dataPath }} }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with $.Values.storageClassName }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $values.storage }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "xgpu.labels" $ctx | nindent 4 }}
+spec:
+  selector: {{- include "xgpu.selectorLabels" $ctx | nindent 4 }}
+  ports:
+    - name: main
+      port: {{ $values.port }}
+      targetPort: main
+{{- end }}
+{{- end }}
