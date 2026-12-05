@@ -31,6 +31,7 @@ backend:
     XGPU_STORAGE_BACKEND: minio
     XGPU_STORAGE_BUCKET: xgpu
     # XGPU_BLENDER_IMAGE: registry/xgpu-blender:4.2   (image the blender-render workload runs)
+    # XGPU_FFMPEG_IMAGE: registry/xgpu-ffmpeg:6.1     (image the video-encode workload runs)
     XGPU_LEASE_SECONDS: "60"
     XGPU_HEARTBEAT_TIMEOUT: "30"
     XGPU_SCHEDULER_INTERVAL: "2"
