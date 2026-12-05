@@ -109,7 +109,9 @@ redis:
 
 minio:
   enabled: true
-  image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
+  # MinIO no longer publishes images on Docker Hub / quay.io; Chainguard's build, pinned by digest
+  # (entrypoint is the minio binary, runs as uid 65532).
+  image: chainguard/minio@sha256:7cba7a29c46ea160cf4680fec4071732fb46837c2ef403bd322cd8ed8a7c2589
   port: 9000
   accessKey: xgpu
   storage: 20Gi

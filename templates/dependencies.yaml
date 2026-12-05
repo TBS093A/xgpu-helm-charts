@@ -21,7 +21,7 @@ Only what differs between them is listed in $specs.
     "env" (list)
     "probe" (dict "exec" (dict "command" (list "redis-cli" "ping"))))
   "minio" (dict
-    "uid" 1000
+    "uid" 65532
     "dataPath" "/data"
     "args" (list "server" "/data")
     "env" (list
