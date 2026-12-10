@@ -34,17 +34,22 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.backend.port }}
-          # /openapi.json needs no database round trip; the first start may run migrations.
+          # Separate startup/readiness/liveness probes (O03): DB outage fails readiness without
+          # causing liveness restart storms.
           startupProbe:
-            httpGet: { path: /openapi.json, port: http }
+            httpGet: { path: /health/startup, port: http }
             periodSeconds: 5
+            timeoutSeconds: 3
             failureThreshold: 60
           readinessProbe:
-            httpGet: { path: /openapi.json, port: http }
+            httpGet: { path: /health/ready, port: http }
             periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
           livenessProbe:
-            httpGet: { path: /openapi.json, port: http }
+            httpGet: { path: /health/live, port: http }
             periodSeconds: 20
+            timeoutSeconds: 2
             failureThreshold: 3
           resources: {{- toYaml .Values.backend.resources | nindent 12 }}
           volumeMounts:

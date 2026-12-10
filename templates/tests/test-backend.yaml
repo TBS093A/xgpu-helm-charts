@@ -17,5 +17,7 @@ spec:
       command: [sh, -c]
       args:
         - >-
+          curl -fsS -o /dev/null http://{{ include "xgpu.componentName" $ctx }}/health/live &&
+          curl -fsS -o /dev/null http://{{ include "xgpu.componentName" $ctx }}/health/ready &&
           curl -fsS -o /dev/null http://{{ include "xgpu.componentName" $ctx }}/openapi.json &&
           curl -fsS http://{{ include "xgpu.componentName" $ctx }}/metrics | grep -q xgpu_scheduler_passes_total
