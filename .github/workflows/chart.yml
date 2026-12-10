@@ -15,9 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
         with: { version: v3.16.4 }
       - name: helm lint
         run: helm lint . --values ci/test-values.yaml
@@ -39,3 +39,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD/out:/out:ro" ghcr.io/yannh/kubeconform:v0.6.7 \
             -strict -summary -skip ServiceMonitor /out
+      - name: IaC security scan (Trivy config, CRITICAL)
+        run: |
+          docker run --rm -v "$PWD/out:/out:ro" aquasec/trivy:0.75.0 config \
+            --severity CRITICAL --exit-code 1 /out
