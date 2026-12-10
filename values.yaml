@@ -43,6 +43,9 @@ backend:
     minReplicas: 2
     maxReplicas: 6
     targetCPUUtilizationPercentage: 75
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
   podAnnotations: {}
   nodeSelector: {}
   tolerations: []
