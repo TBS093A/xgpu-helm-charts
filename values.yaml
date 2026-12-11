@@ -6,11 +6,11 @@
 images:
   backend:
     repository: ghcr.io/tbs093a/xgpu-backend
-    tag: "latest"
+    tag: "0.42.1"
     pullPolicy: IfNotPresent
   frontend:
     repository: ghcr.io/tbs093a/xgpu-frontend
-    tag: "latest"
+    tag: "0.13.3"
     pullPolicy: IfNotPresent
 
 imagePullSecrets: []
