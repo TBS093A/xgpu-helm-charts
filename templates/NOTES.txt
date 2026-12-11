@@ -5,6 +5,6 @@ Backend: {{ if .Values.ingress.backend.enabled }}http{{ if .Values.ingress.backe
 Frontend: {{ if .Values.ingress.frontend.enabled }}http{{ if .Values.ingress.frontend.tlsSecretName }}s{{ end }}://{{ .Values.ingress.frontend.host }}{{ else }}kubectl port-forward svc/{{ include "xgpu.componentName" (dict "ctx" . "component" "frontend") }} 8080:80{{ end }}
 {{- end }}
 
-GPU nodes join by running the xgpu agent (render-app-scripts) with XGPU_BACKEND_URL pointing at the
+GPU nodes join by running the xgpu agent (xgpu-agent) with XGPU_BACKEND_URL pointing at the
 backend and XGPU_SERVER_TOKEN from POST /servers. Presigned storage URLs use {{ include "xgpu.minio.endpoint" . }}:
 agents and browsers must be able to reach it.

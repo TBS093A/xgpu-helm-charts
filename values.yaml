@@ -1,15 +1,15 @@
 # xgpu chart values.
 #
-# The release pipelines of render-app-backend and render-app-frontend bump
+# The release pipelines of xgpu-backend and xgpu-frontend bump
 # images.<key>.repository and images.<key>.tag in this file (keys: backend, frontend).
 
 images:
   backend:
-    repository: ghcr.io/tbs093a/render-app-backend
+    repository: ghcr.io/tbs093a/xgpu-backend
     tag: "latest"
     pullPolicy: IfNotPresent
   frontend:
-    repository: ghcr.io/tbs093a/render-app-frontend
+    repository: ghcr.io/tbs093a/xgpu-frontend
     tag: "latest"
     pullPolicy: IfNotPresent
 
