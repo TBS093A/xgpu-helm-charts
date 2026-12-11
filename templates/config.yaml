@@ -6,6 +6,20 @@
 {{- fail "secrets.values.MINIO_ADMIN_SECRET_KEY needs at least 8 characters for the in-cluster MinIO" }}
 {{- end }}
 {{- end }}
+{{- /* The backend refuses to start in production without these; fail at render time instead. */}}
+{{- if has (lower (toString (.Values.backend.config.XGPU_ENV | default ""))) (list "prod" "production") }}
+{{- $seen := list }}
+{{- range $key := list "SECRET_KEY" "XGPU_DELEGATION_SECRET" "XGPU_SECRET_ENCRYPTION_KEY" }}
+{{- $value := toString (index $.Values.secrets.values $key | default "") }}
+{{- if lt (len $value) 32 }}
+{{- fail (printf "secrets.values.%s needs at least 32 characters with XGPU_ENV=production (openssl rand -hex 32)" $key) }}
+{{- end }}
+{{- if has $value $seen }}
+{{- fail (printf "secrets.values.%s must differ from the other keys (session, delegation and vault keys are separate)" $key) }}
+{{- end }}
+{{- $seen = append $seen $value }}
+{{- end }}
+{{- end }}
 {{- end }}
 apiVersion: v1
 kind: ConfigMap

@@ -18,6 +18,8 @@ connects to the backend over HTTPS, so nodes can sit behind NAT.
 ```bash
 helm install xgpu . \
   --set secrets.values.SECRET_KEY=$(openssl rand -hex 32) \
+  --set secrets.values.XGPU_DELEGATION_SECRET=$(openssl rand -hex 32) \
+  --set secrets.values.XGPU_SECRET_ENCRYPTION_KEY=$(openssl rand -hex 32) \
   --set secrets.values.POSTGRESQL_PASSWORD=$(openssl rand -hex 16) \
   --set secrets.values.MINIO_ADMIN_SECRET_KEY=$(openssl rand -hex 16) \
   --set secrets.values.XGPU_SUPER_ADMIN_USERNAME=admin \
@@ -35,8 +37,8 @@ http://localhost:9090/docs.
 |---|---|---|
 | `images.backend`, `images.frontend` | ghcr.io/tbs093a/... | Bumped by the release pipelines of both apps |
 | `backend.replicaCount` | 2 | Safe to scale: migrations and scheduler passes are serialised with PostgreSQL advisory locks |
-| `backend.config` | see values.yaml | Non-secret settings (`XGPU_*`), see `application_v2/xgpu/config.py` |
-| `secrets.values` / `secrets.existingSecret` | | `SECRET_KEY`, super admin, `POSTGRESQL_PASSWORD`, `MINIO_ADMIN_SECRET_KEY`; or an existing Secret with these keys |
+| `backend.config` | see values.yaml | Non-secret settings (`XGPU_*`), see `application_v2/xgpu/config.py`: `XGPU_ENV` (production), telemetry (`XGPU_TELEMETRY_BACKEND`, `XGPU_LOKI_URL`, `XGPU_TEMPO_URL`), image admission (`XGPU_IMAGE_ADMISSION`), workload images |
+| `secrets.values` / `secrets.existingSecret` | | `SECRET_KEY`, `XGPU_DELEGATION_SECRET`, `XGPU_SECRET_ENCRYPTION_KEY`, super admin, `POSTGRESQL_PASSWORD`, `MINIO_ADMIN_SECRET_KEY`; or an existing Secret with these keys. With `XGPU_ENV=production` the three keys must be distinct and 32+ characters (checked at render time and by the backend at start) |
 | `postgresql.enabled`, `redis.enabled`, `minio.enabled` | true | In-cluster dependencies (official images, one StatefulSet each). Disable and fill `external.*` for managed services |
 | `ingress.backend/frontend/minio` | disabled | One Ingress per component |
 | `serviceMonitor.enabled` | false | Scrape `/metrics` with the Prometheus Operator |
