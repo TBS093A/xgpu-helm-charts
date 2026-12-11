@@ -1,7 +1,10 @@
 # Values used to lint and render the chart in CI (`helm lint --values ci/test-values.yaml`).
+# Placeholder keys only: long enough for the XGPU_ENV=production checks, never real secrets.
 secrets:
   values:
-    SECRET_KEY: ci-secret
+    SECRET_KEY: ci-session-key-placeholder-0000000000
+    XGPU_DELEGATION_SECRET: ci-delegation-key-placeholder-00000000
+    XGPU_SECRET_ENCRYPTION_KEY: ci-vault-key-placeholder-000000000000
     POSTGRESQL_PASSWORD: ci-password
     MINIO_ADMIN_SECRET_KEY: ci-minio-secret
     XGPU_SUPER_ADMIN_USERNAME: admin

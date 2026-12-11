@@ -6,11 +6,11 @@
 images:
   backend:
     repository: ghcr.io/tbs093a/xgpu-backend
-    tag: "0.42.1"
+    tag: "0.46.0"
     pullPolicy: IfNotPresent
   frontend:
     repository: ghcr.io/tbs093a/xgpu-frontend
-    tag: "0.13.3"
+    tag: "0.13.4"
     pullPolicy: IfNotPresent
 
 imagePullSecrets: []
@@ -25,13 +25,34 @@ backend:
   port: 9090
   # Settings passed as environment variables (see application_v2/xgpu/config.py).
   config:
+    # "production" makes the backend refuse to start without three distinct keys of 32+
+    # characters (SECRET_KEY, XGPU_DELEGATION_SECRET, XGPU_SECRET_ENCRYPTION_KEY, see secrets
+    # below); the chart checks the same at render time. "development" falls back to SECRET_KEY.
+    XGPU_ENV: production
     XGPU_AUTO_MIGRATE: "true"
     XGPU_BACKGROUND_LOOPS: "true"
     XGPU_EVENT_BUS: redis
     XGPU_STORAGE_BACKEND: minio
     XGPU_STORAGE_BUCKET: xgpu
-    # XGPU_BLENDER_IMAGE: registry/xgpu-blender:4.2   (image the blender-render workload runs)
-    # XGPU_FFMPEG_IMAGE: registry/xgpu-ffmpeg:6.1     (image the video-encode workload runs)
+    # MINIO_PUBLIC_URL: storage.example.com   (host[:port] in presigned URLs, when browsers and
+    #                                          nodes reach storage differently than the backend)
+    # Telemetry: "sql" keeps logs/traces in PostgreSQL; "loki" ships logs to Loki and traces to Tempo.
+    XGPU_TELEMETRY_BACKEND: sql
+    # XGPU_LOKI_URL: http://loki.monitoring:3100
+    # XGPU_TEMPO_URL: http://tempo.monitoring:4318
+    # Container image admission at dispatch (SEC08): off | digest (platform images must be
+    # pinned by @sha256) | enforce (also requires a passed scan for user-supplied images).
+    XGPU_IMAGE_ADMISSION: "off"
+    # Workload images (defaults in application_v2/xgpu/config.py). Pin them by digest in
+    # production, and before XGPU_IMAGE_ADMISSION=digest.
+    # XGPU_BLENDER_IMAGE: registry/xgpu-blender:4.2       (blender-render)
+    # XGPU_FFMPEG_IMAGE: registry/xgpu-ffmpeg:6.1         (video-encode)
+    # XGPU_INFERENCE_IMAGE: registry/xgpu-inference:3     (inference endpoints)
+    # XGPU_GLTF_PREVIEW_IMAGE: registry/xgpu-gltf-preview:0.1.0
+    # XGPU_CI_RUNNER_IMAGE: ghcr.io/actions/actions-runner:2.321.0
+    # XGPU_COLMAP_IMAGE: colmap/colmap:3.11
+    # XGPU_SPLAT_IMAGE: ghcr.io/nerfstudio-project/nerfstudio:1.1.5
+    # XGPU_CONTAINER_IMAGES: "registry/a,registry/b"     (allowlist for container-batch jobs)
     XGPU_LEASE_SECONDS: "60"
     XGPU_HEARTBEAT_TIMEOUT: "30"
     XGPU_SCHEDULER_INTERVAL: "2"
@@ -68,7 +89,10 @@ frontend:
 secrets:
   existingSecret: ""
   values:
-    SECRET_KEY: ""                 # required: `openssl rand -hex 32`
+    SECRET_KEY: ""                 # required: `openssl rand -hex 32` (session/JWT signing)
+    # Required with XGPU_ENV=production, each distinct and 32+ characters (`openssl rand -hex 32`):
+    XGPU_DELEGATION_SECRET: ""     # signs plugin delegation tokens; plugins share this value
+    XGPU_SECRET_ENCRYPTION_KEY: "" # encrypts the project secret vault; keep it, or stored secrets are lost
     XGPU_SUPER_ADMIN_USERNAME: ""
     XGPU_SUPER_ADMIN_PASSWORD: ""
     XGPU_SUPER_ADMIN_EMAIL: ""
