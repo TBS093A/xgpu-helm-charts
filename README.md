@@ -1,8 +1,8 @@
 # xgpu Helm chart
 
-Deploys the xgpu control plane: the FastAPI backend (`render-app-backend`, `application_v2`), the
-web frontend (`render-app-frontend`) and, optionally, PostgreSQL, Redis and MinIO in the cluster.
-GPU nodes are not part of the chart: each node runs the xgpu agent (`render-app-scripts`) and
+Deploys the xgpu control plane: the FastAPI backend (`xgpu-backend`, `application_v2`), the
+web frontend (`xgpu-frontend`) and, optionally, PostgreSQL, Redis and MinIO in the cluster.
+GPU nodes are not part of the chart: each node runs the xgpu agent (`xgpu-agent`) and
 connects to the backend over HTTPS, so nodes can sit behind NAT.
 
 ```
