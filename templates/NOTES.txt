@@ -8,3 +8,8 @@ Frontend: {{ if .Values.ingress.frontend.enabled }}http{{ if .Values.ingress.fro
 GPU nodes join by running the xgpu agent (xgpu-agent) with XGPU_BACKEND_URL pointing at the
 backend and XGPU_SERVER_TOKEN from POST /servers. Presigned storage URLs use {{ include "xgpu.minio.endpoint" . }}:
 agents and browsers must be able to reach it.
+{{- range $key, $plugin := .Values.plugins }}
+{{- if $plugin.enabled }}
+Plugin {{ $key }}: install it in xgpu (Plugins -> Install) with the URL http://{{ include "xgpu.componentName" (dict "ctx" $ "component" (printf "plugin-%s" $key)) }}
+{{- end }}
+{{- end }}

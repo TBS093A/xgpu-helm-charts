@@ -1,0 +1,126 @@
+{{- /*
+Out-of-process plugin services (PLG01): one Deployment and Service per enabled entry of .Values.plugins.
+Every plugin gets the backend's XGPU_ENV and XGPU_DELEGATION_SECRET (it verifies Core's delegation
+tokens with it); `secretEnv` maps further variables to keys of the chart's Secret, `coreApi` points
+XGPU_CORE_URL at the backend Service. Installing the plugin in xgpu stays an operator step
+(Plugins -> Install with the Service URL, see NOTES).
+*/}}
+{{- range $key, $plugin := .Values.plugins }}
+{{- if $plugin.enabled }}
+{{- $ctx := dict "ctx" $ "component" (printf "plugin-%s" $key) -}}
+{{- $name := include "xgpu.componentName" $ctx -}}
+{{- $persistent := dig "persistence" "enabled" false $plugin | toString | eq "true" -}}
+{{- if not $.Values.secrets.existingSecret }}
+{{- range $env, $secretKey := (default (dict) $plugin.secretEnv) }}
+{{- if not (index $.Values.secrets.values $secretKey) }}
+{{- fail (printf "plugins.%s.secretEnv.%s needs secrets.values.%s" $key $env $secretKey) }}
+{{- end }}
+{{- end }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "xgpu.labels" $ctx | nindent 4 }}
+spec:
+  # Plugin stores are single-writer (SQLite on the volume): one replica, replaced, never overlapped
+  replicas: 1
+  strategy:
+    type: {{ ternary "Recreate" "RollingUpdate" $persistent }}
+  selector:
+    matchLabels: {{- include "xgpu.selectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "xgpu.selectorLabels" $ctx | nindent 8 }}
+      {{- with $plugin.podAnnotations }}
+      annotations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ include "xgpu.serviceAccountName" $ }}
+      automountServiceAccountToken: false
+      {{- include "xgpu.imagePullSecrets" $ | nindent 6 }}
+      # the plugin images run as uid 10001; fsGroup lets it write its volume
+      securityContext: {{- toYaml (merge (dict "fsGroup" 10001) $.Values.podSecurityContext) | nindent 8 }}
+      containers:
+        - name: plugin
+          image: {{ printf "%s:%s" $plugin.image.repository (required (printf "plugins.%s.image.tag is required" $key) $plugin.image.tag) }}
+          imagePullPolicy: {{ $plugin.image.pullPolicy | default "IfNotPresent" }}
+          securityContext: {{- toYaml $.Values.containerSecurityContext | nindent 12 }}
+          env:
+            - name: XGPU_ENV
+              value: {{ $.Values.backend.config.XGPU_ENV | default "production" | quote }}
+            - name: XGPU_DELEGATION_SECRET
+              valueFrom:
+                secretKeyRef: { name: {{ include "xgpu.secretName" $ }}, key: XGPU_DELEGATION_SECRET }
+            {{- if $plugin.coreApi }}
+            - name: XGPU_CORE_URL
+              value: {{ printf "http://%s" (include "xgpu.componentName" (dict "ctx" $ "component" "backend")) | quote }}
+            {{- end }}
+            {{- range $env, $secretKey := (default (dict) $plugin.secretEnv) }}
+            - name: {{ $env }}
+              valueFrom:
+                secretKeyRef: { name: {{ include "xgpu.secretName" $ }}, key: {{ $secretKey }} }
+            {{- end }}
+            {{- range $env, $value := (default (dict) $plugin.env) }}
+            - name: {{ $env }}
+              value: {{ $value | toString | quote }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ $plugin.port | default 8000 }}
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources: {{- toYaml $plugin.resources | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            {{- if $persistent }}
+            - { name: data, mountPath: {{ $plugin.persistence.mountPath | default "/data" }} }
+            {{- end }}
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        {{- if $persistent }}
+        - name: data
+          persistentVolumeClaim: { claimName: {{ $name }} }
+        {{- end }}
+      {{- include "xgpu.podPlacement" (dict "values" $plugin) | nindent 6 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "xgpu.labels" $ctx | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector: {{- include "xgpu.selectorLabels" $ctx | nindent 4 }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+{{- if $persistent }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}
+  labels: {{- include "xgpu.labels" $ctx | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep   # the plugin's own inventory outlives an uninstall
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with $.Values.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $plugin.persistence.size }}
+{{- end }}
+{{- end }}
+{{- end }}

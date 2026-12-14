@@ -84,6 +84,67 @@ frontend:
   tolerations: []
   affinity: {}
 
+# Out-of-process plugin services (one Deployment + Service each, see templates/plugins.yaml). After
+# the rollout install each in xgpu (Plugins -> Install) with its Service URL from the release notes.
+# Every plugin gets XGPU_ENV and XGPU_DELEGATION_SECRET; `secretEnv` maps variables to keys of the
+# Secret below, `coreApi: true` points XGPU_CORE_URL at the backend Service. Image tags are the
+# plugins' release tags (without the leading v).
+plugins:
+  infra:
+    enabled: false
+    image:
+      repository: ghcr.io/tbs093a/xgpu-plugin-infra
+      tag: "0.7.1"
+      pullPolicy: IfNotPresent
+    # Host import / inventory sync through the backend's Core API with a project service-account
+    # token holding servers:write and infra:import (secrets.values.XGPU_PLUGIN_INFRA_CORE_TOKEN).
+    coreApi: true
+    secretEnv:
+      XGPU_CORE_TOKEN: XGPU_PLUGIN_INFRA_CORE_TOKEN
+    env: {}
+    persistence:                   # the inventory database (XGPU_INFRA_DB=/data/infra.db)
+      enabled: true
+      size: 1Gi
+      mountPath: /data
+    resources:
+      requests: { cpu: 20m, memory: 96Mi }
+      limits: { memory: 256Mi }
+    podAnnotations: {}
+    nodeSelector: {}
+    tolerations: []
+    affinity: {}
+  harness:
+    enabled: false
+    image:
+      repository: ghcr.io/tbs093a/xgpu-plugin-harness
+      tag: "0.5.0"
+      pullPolicy: IfNotPresent
+    secretEnv: {}
+    env: {}
+    resources:
+      requests: { cpu: 20m, memory: 96Mi }
+      limits: { memory: 256Mi }
+    podAnnotations: {}
+    nodeSelector: {}
+    tolerations: []
+    affinity: {}
+  artex:
+    enabled: false
+    image:
+      repository: ghcr.io/tbs093a/xgpu-plugin-artex
+      tag: "0.5.0"
+      pullPolicy: IfNotPresent
+    secretEnv:
+      XGPU_ARTEX_EMITTER_SECRET: XGPU_ARTEX_EMITTER_SECRET   # required: `openssl rand -hex 32`
+    env: {}
+    resources:
+      requests: { cpu: 20m, memory: 96Mi }
+      limits: { memory: 256Mi }
+    podAnnotations: {}
+    nodeSelector: {}
+    tolerations: []
+    affinity: {}
+
 # Secrets: either let the chart create them from secrets.values, or point existingSecret at a
 # Secret you manage (sealed-secrets, external-secrets...) with the same keys.
 secrets:
@@ -98,6 +159,9 @@ secrets:
     XGPU_SUPER_ADMIN_EMAIL: ""
     POSTGRESQL_PASSWORD: ""        # also used by the in-cluster PostgreSQL when enabled
     MINIO_ADMIN_SECRET_KEY: ""     # also used by the in-cluster MinIO when enabled
+    # Plugin keys, needed only when the plugin is enabled (see plugins above):
+    # XGPU_PLUGIN_INFRA_CORE_TOKEN: ""  # project service-account token: servers:write + infra:import
+    # XGPU_ARTEX_EMITTER_SECRET: ""     # `openssl rand -hex 32`
 
 # --- external services ------------------------------------------------------------------------------
 # Used when the matching in-cluster dependency below is disabled.

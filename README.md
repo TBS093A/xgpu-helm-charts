@@ -42,6 +42,7 @@ http://localhost:9090/docs.
 | `postgresql.enabled`, `redis.enabled`, `minio.enabled` | true | In-cluster dependencies (official images, one StatefulSet each). Disable and fill `external.*` for managed services |
 | `ingress.backend/frontend/minio` | disabled | One Ingress per component |
 | `serviceMonitor.enabled` | false | Scrape `/metrics` with the Prometheus Operator |
+| `plugins.infra/harness/artex.enabled` | false | Out-of-process plugin services, one Deployment + Service each (see below) |
 
 ## Things to know
 
@@ -56,7 +57,22 @@ http://localhost:9090/docs.
 - **Secrets** created by the chart come from values; in production prefer `existingSecret` with
   sealed-secrets or external-secrets.
 
+## Plugins
+
+`plugins.<key>.enabled=true` runs the plugin's image (`ghcr.io/tbs093a/xgpu-plugin-<key>`) next to
+the backend, with the backend's `XGPU_ENV` and `XGPU_DELEGATION_SECRET`. The chart only runs the
+service: install it in xgpu afterwards (Plugins -> Install) with the URL the release notes print,
+`http://<release>-xgpu-plugin-<key>`.
+
+- `infra`: `coreApi: true` points `XGPU_CORE_URL` at the backend Service; set
+  `secrets.values.XGPU_PLUGIN_INFRA_CORE_TOKEN` to a project service-account token with
+  `servers:write` and `infra:import`. Its inventory lives on a PVC kept on uninstall
+  (`helm.sh/resource-policy: keep`); one replica, replaced with `Recreate` (SQLite, one writer).
+- `artex`: needs `secrets.values.XGPU_ARTEX_EMITTER_SECRET` (`openssl rand -hex 32`).
+- `secretEnv` maps more variables to keys of the chart's Secret (checked at render time), `env`
+  adds plain ones.
+
 ## CI
 
-`.github/workflows/chart.yml` runs `helm lint` and validates three rendered variants (default,
-exposed, external services) with kubeconform.
+`.github/workflows/pre-merge.yml` runs `helm lint` and validates four rendered variants (default,
+exposed, external services, all plugins) with kubeconform.
