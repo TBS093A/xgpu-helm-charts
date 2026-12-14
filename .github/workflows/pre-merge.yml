@@ -90,10 +90,16 @@ jobs:
                    --set postgresql.enabled=false --set redis.enabled=false --set minio.enabled=false \
                    --set external.postgresql.host=db:5432 --set external.redis.url=redis://r:6379/0 \
                    --set external.minio.endpoint=s3.amazonaws.com > out/external.yaml \
+              && helm template t . "${base[@]}" \
+                   --set plugins.infra.enabled=true --set plugins.harness.enabled=true \
+                   --set plugins.artex.enabled=true \
+                   --set secrets.values.XGPU_PLUGIN_INFRA_CORE_TOKEN=ci-infra-token-placeholder \
+                   --set secrets.values.XGPU_ARTEX_EMITTER_SECRET=ci-emitter-placeholder-0000000000000 \
+                   > out/plugins.yaml \
               && docker run --rm -v "$PWD/out:/out:ro" ghcr.io/yannh/kubeconform:v0.6.7 \
                    -strict -summary -skip ServiceMonitor /out
           } || rc=$?
-          python3 ci-gate.py result lint "$rc" "helm lint + 3 template variants + kubeconform"
+          python3 ci-gate.py result lint "$rc" "helm lint + 4 template variants + kubeconform"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
