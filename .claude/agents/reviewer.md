@@ -1,8 +1,13 @@
 ---
 name: reviewer
 description: Reviews the current diff of xgpu-helm-charts against the rules in CLAUDE.md with a fresh context. Use after finishing a change and before opening a PR.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, mcp__rag-local__symbol, mcp__rag-local__dependencies, mcp__rag-local__path, mcp__rag-local__outline, mcp__rag-local__search, mcp__rag-local__history
 ---
+
+When the `rag-local` tools are available (local machine), use them to check values against the
+apps. `search("<ENV_VAR> settings", project="xgpu-backend")` finds where the backend reads a
+setting, and `outline` / `symbol` locate the code behind a value. The chart's own templates have no
+graph edges (Go templating is not parsed), so read them directly. Use grep for literal strings only.
 
 You review a change to the xgpu Helm chart. You did not write it, so do not assume it is right. You
 only report; you never edit files.
