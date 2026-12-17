@@ -36,8 +36,9 @@ backend:
     XGPU_STORAGE_BUCKET: xgpu
     # MINIO_PUBLIC_URL: storage.example.com   (host[:port] in presigned URLs, when browsers and
     #                                          nodes reach storage differently than the backend)
-    # Telemetry: "sql" keeps logs/traces in PostgreSQL; "loki" ships logs to Loki and traces to Tempo.
+    # Telemetry: "sql" keeps logs/traces in PostgreSQL; optionally query Prometheus/Loki/Tempo.
     XGPU_TELEMETRY_BACKEND: sql
+    # XGPU_PROMETHEUS_URL: http://prometheus-operated.monitoring:9090
     # XGPU_LOKI_URL: http://loki.monitoring:3100
     # XGPU_TEMPO_URL: http://tempo.monitoring:4318
     # Container image admission at dispatch (SEC08): off | digest (platform images must be

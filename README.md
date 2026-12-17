@@ -72,6 +72,18 @@ service: install it in xgpu afterwards (Plugins -> Install) with the URL the rel
 - `secretEnv` maps more variables to keys of the chart's Secret (checked at render time), `env`
   adds plain ones.
 
+## GitOps (ArgoCD)
+
+`argocd/application.yaml` provides a ready-to-apply ArgoCD `Application` tracking this repository
+(`targetRevision: main`) with `prune: true`, `selfHeal: true`, and `secrets.existingSecret: xgpu-secrets`
+so credentials never enter Git. Release pipelines in `xgpu-backend`, `xgpu-frontend`, and the plugin
+repos automatically open tag-bump PRs here when `HELM_CHARTS_TOKEN` (PAT with `contents:write` +
+`pull_requests:write` on `TBS093A/xgpu-helm-charts`) is configured as a repository/org secret.
+
+```bash
+kubectl apply -f argocd/application.yaml
+```
+
 ## CI
 
 `.github/workflows/pre-merge.yml` runs `helm lint` and validates four rendered variants (default,
