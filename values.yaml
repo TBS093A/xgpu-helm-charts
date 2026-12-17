@@ -6,11 +6,11 @@
 images:
   backend:
     repository: ghcr.io/tbs093a/xgpu-backend
-    tag: "0.46.0"
+    tag: "0.59.0"
     pullPolicy: IfNotPresent
   frontend:
     repository: ghcr.io/tbs093a/xgpu-frontend
-    tag: "0.13.4"
+    tag: "0.23.2"
     pullPolicy: IfNotPresent
 
 imagePullSecrets: []
@@ -94,7 +94,7 @@ plugins:
     enabled: false
     image:
       repository: ghcr.io/tbs093a/xgpu-plugin-infra
-      tag: "0.7.1"
+      tag: "0.12.3"
       pullPolicy: IfNotPresent
     # Host import / inventory sync through the backend's Core API with a project service-account
     # token holding servers:write and infra:import (secrets.values.XGPU_PLUGIN_INFRA_CORE_TOKEN).
@@ -117,7 +117,7 @@ plugins:
     enabled: false
     image:
       repository: ghcr.io/tbs093a/xgpu-plugin-harness
-      tag: "0.5.0"
+      tag: "0.5.1"
       pullPolicy: IfNotPresent
     secretEnv: {}
     env: {}
@@ -132,7 +132,7 @@ plugins:
     enabled: false
     image:
       repository: ghcr.io/tbs093a/xgpu-plugin-artex
-      tag: "0.5.0"
+      tag: "0.5.1"
       pullPolicy: IfNotPresent
     secretEnv:
       XGPU_ARTEX_EMITTER_SECRET: XGPU_ARTEX_EMITTER_SECRET   # required: `openssl rand -hex 32`
