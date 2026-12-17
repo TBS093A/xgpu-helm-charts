@@ -1,0 +1,40 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: xgpu
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/TBS093A/xgpu-helm-charts.git
+    targetRevision: main
+    path: .
+    helm:
+      releaseName: xgpu
+      valuesObject:
+        # Keep secrets out of Git: create the Secret via ExternalSecrets / SealedSecrets
+        # or `kubectl create secret generic xgpu-secrets ...` before syncing.
+        secrets:
+          existingSecret: xgpu-secrets
+        backend:
+          replicaCount: 2
+        serviceMonitor:
+          enabled: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: xgpu
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
