@@ -6,11 +6,11 @@
 images:
   backend:
     repository: ghcr.io/tbs093a/xgpu-backend
-    tag: "0.59.0"
+    tag: "0.63.0"
     pullPolicy: IfNotPresent
   frontend:
     repository: ghcr.io/tbs093a/xgpu-frontend
-    tag: "0.23.2"
+    tag: "0.25.0"
     pullPolicy: IfNotPresent
 
 imagePullSecrets: []
@@ -46,10 +46,10 @@ backend:
     XGPU_IMAGE_ADMISSION: "off"
     # Workload images (defaults in application_v2/xgpu/config.py). Pin them by digest in
     # production, and before XGPU_IMAGE_ADMISSION=digest.
-    # XGPU_BLENDER_IMAGE: registry/xgpu-blender:4.2       (blender-render)
-    # XGPU_FFMPEG_IMAGE: registry/xgpu-ffmpeg:6.1         (video-encode)
-    # XGPU_INFERENCE_IMAGE: registry/xgpu-inference:3     (inference endpoints)
-    # XGPU_GLTF_PREVIEW_IMAGE: registry/xgpu-gltf-preview:0.1.0
+    # XGPU_BLENDER_IMAGE: ghcr.io/tbs093a/xgpu-blender:4.2.23       (blender-render)
+    # XGPU_FFMPEG_IMAGE: ghcr.io/tbs093a/xgpu-ffmpeg:6.1            (video-encode)
+    # XGPU_INFERENCE_IMAGE: ghcr.io/tbs093a/xgpu-inference:4        (AI inference & finetune)
+    # XGPU_GLTF_PREVIEW_IMAGE: ghcr.io/tbs093a/xgpu-gltf-preview:0.1.0
     # XGPU_CI_RUNNER_IMAGE: ghcr.io/actions/actions-runner:2.321.0
     # XGPU_COLMAP_IMAGE: colmap/colmap:3.11
     # XGPU_SPLAT_IMAGE: ghcr.io/nerfstudio-project/nerfstudio:1.1.5
@@ -95,7 +95,7 @@ plugins:
     enabled: false
     image:
       repository: ghcr.io/tbs093a/xgpu-plugin-infra
-      tag: "0.12.3"
+      tag: "0.13.0"
       pullPolicy: IfNotPresent
     # Host import / inventory sync through the backend's Core API with a project service-account
     # token holding servers:write and infra:import (secrets.values.XGPU_PLUGIN_INFRA_CORE_TOKEN).
