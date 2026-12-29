@@ -3,4 +3,4 @@ name: xgpu
 description: xgpu GPU job platform - control plane (FastAPI backend), web frontend and optional in-cluster PostgreSQL, Redis and MinIO.
 type: application
 version: 0.3.3
-appVersion: "0.86.0"
+appVersion: "0.86.1"
