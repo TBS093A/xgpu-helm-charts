@@ -57,6 +57,8 @@ backend:
     XGPU_LEASE_SECONDS: "60"
     XGPU_HEARTBEAT_TIMEOUT: "30"
     XGPU_SCHEDULER_INTERVAL: "2"
+    XGPU_STORAGE_ALERT_WARNING_PERCENT: "75"
+    XGPU_STORAGE_ALERT_CRITICAL_PERCENT: "85"
   resources:
     requests: { cpu: 100m, memory: 256Mi }
     limits: { memory: 512Mi }
@@ -240,6 +242,71 @@ ingress:
 serviceMonitor:
   enabled: false                   # requires the Prometheus Operator CRDs
   interval: 30s
+
+# --- Kubernetes GPU workers (NVIDIA GPU Operator) & KEDA queue-driven autoscaling --------------------
+
+gpuWorkers:
+  enabled: false
+  # "deployment" supports KEDA autoscaling (0..N GPU pods); "daemonset" runs one agent per GPU node.
+  mode: deployment
+  replicaCount: 1
+  image:
+    repository: ghcr.io/tbs093a/xgpu-agent
+    tag: "0.17.0"
+    pullPolicy: IfNotPresent
+  # RuntimeClass provided by NVIDIA GPU Operator (leave empty on clusters with default NVIDIA runtime)
+  runtimeClassName: nvidia
+  gpuResourceName: nvidia.com/gpu
+  gpuCount: 1
+  runner: native
+  backendUrl: ""                   # defaults to the in-cluster backend Service
+  tokenSecretKey: XGPU_WORKER_TOKEN
+  pool: k8s-gpu
+  capabilities:
+    - inference-server
+    - batch-inference
+    - image-generation
+    - lora-finetune
+    - pytorch-ddp
+    - blender-render
+  cacheMaxBytes: "42949672960"     # 40 GiB local content-addressed model cache
+  workVolumeSizeLimit: 40Gi
+  cacheVolumeSizeLimit: 45Gi
+  terminationGracePeriodSeconds: 120
+  env: {}
+  resources:
+    requests: { cpu: "2", memory: 8Gi }
+    limits: { cpu: "8", memory: 32Gi }
+  podAnnotations: {}
+  nodeSelector:
+    nvidia.com/gpu.present: "true"
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  affinity: {}
+
+# KEDA ScaledObjects (requires KEDA CRDs keda.sh/v1alpha1 + Prometheus scraping backend /metrics).
+keda:
+  enabled: false
+  prometheusServerAddress: http://prometheus-operated.monitoring.svc:9090
+  backend:
+    enabled: true
+    pollingInterval: 15
+    cooldownPeriod: 120
+    minReplicaCount: 2
+    maxReplicaCount: 8
+    query: sum(xgpu_endpoint_queue_depth) or vector(0)
+    threshold: "10"
+  gpuWorkers:
+    enabled: true
+    pollingInterval: 15
+    cooldownPeriod: 300
+    scaleDownStabilizationSeconds: 300
+    minReplicaCount: 0
+    maxReplicaCount: 8
+    query: (sum(xgpu_jobs_queued) or vector(0)) + (sum(xgpu_endpoint_queue_depth) or vector(0))
+    threshold: "1"
 
 serviceAccount:
   create: true
