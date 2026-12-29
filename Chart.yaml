@@ -2,5 +2,5 @@ apiVersion: v2
 name: xgpu
 description: xgpu GPU job platform - control plane (FastAPI backend), web frontend and optional in-cluster PostgreSQL, Redis and MinIO.
 type: application
-version: 0.3.6
-appVersion: "0.88.0"
+version: 0.3.7
+appVersion: "0.89.0"
