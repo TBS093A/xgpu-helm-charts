@@ -1,0 +1,56 @@
+{{- if .Values.keda.enabled }}
+{{- if .Values.keda.backend.enabled }}
+{{- $bctx := dict "ctx" . "component" "backend" -}}
+{{- $backendName := include "xgpu.componentName" $bctx -}}
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ $backendName }}-keda
+  labels: {{- include "xgpu.labels" $bctx | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $backendName }}
+  pollingInterval: {{ .Values.keda.backend.pollingInterval }}
+  cooldownPeriod: {{ .Values.keda.backend.cooldownPeriod }}
+  minReplicaCount: {{ .Values.keda.backend.minReplicaCount }}
+  maxReplicaCount: {{ .Values.keda.backend.maxReplicaCount }}
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: {{ .Values.keda.prometheusServerAddress | quote }}
+        query: {{ .Values.keda.backend.query | quote }}
+        threshold: {{ .Values.keda.backend.threshold | quote }}
+{{ end -}}
+{{- if and .Values.keda.gpuWorkers.enabled .Values.gpuWorkers.enabled (ne (.Values.gpuWorkers.mode | default "deployment") "daemonset") }}
+{{- $wctx := dict "ctx" . "component" "gpu-worker" -}}
+{{- $workerName := include "xgpu.componentName" $wctx -}}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ $workerName }}-keda
+  labels: {{- include "xgpu.labels" $wctx | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $workerName }}
+  pollingInterval: {{ .Values.keda.gpuWorkers.pollingInterval }}
+  cooldownPeriod: {{ .Values.keda.gpuWorkers.cooldownPeriod }}
+  minReplicaCount: {{ .Values.keda.gpuWorkers.minReplicaCount }}
+  maxReplicaCount: {{ .Values.keda.gpuWorkers.maxReplicaCount }}
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: {{ .Values.keda.gpuWorkers.scaleDownStabilizationSeconds }}
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: {{ .Values.keda.prometheusServerAddress | quote }}
+        query: {{ .Values.keda.gpuWorkers.query | quote }}
+        threshold: {{ .Values.keda.gpuWorkers.threshold | quote }}
+{{ end -}}
+{{- end }}
