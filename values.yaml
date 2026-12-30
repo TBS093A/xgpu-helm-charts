@@ -6,11 +6,11 @@
 images:
   backend:
     repository: ghcr.io/tbs093a/xgpu-backend
-    tag: "0.95.0"
+    tag: "0.96.0"
     pullPolicy: IfNotPresent
   frontend:
     repository: ghcr.io/tbs093a/xgpu-frontend
-    tag: "0.51.0"
+    tag: "0.52.0"
     pullPolicy: IfNotPresent
 
 imagePullSecrets: []
@@ -123,7 +123,7 @@ plugins:
     enabled: false
     image:
       repository: ghcr.io/tbs093a/xgpu-plugin-harness
-      tag: "0.8.0"
+      tag: "0.8.1"
       pullPolicy: IfNotPresent
     coreApi: true
     secretEnv: {}
@@ -145,7 +145,7 @@ plugins:
     enabled: false
     image:
       repository: ghcr.io/tbs093a/xgpu-plugin-artex
-      tag: "0.8.0"
+      tag: "0.9.0"
       pullPolicy: IfNotPresent
     coreApi: true
     secretEnv:
