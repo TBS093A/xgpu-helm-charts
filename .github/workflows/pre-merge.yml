@@ -34,7 +34,7 @@ jobs:
           rc=0; detail=$(python3 ci-shared.py verify) || rc=$?
           echo "$detail"
           python3 ci-gate.py result shared-ci "$rc" "$detail"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: gate-ci-policy
@@ -60,7 +60,7 @@ jobs:
           rm -rf .gitleaks-src
           leaks=$(python3 -c "import json; print(len(json.load(open('gitleaks-report.json'))))" 2>/dev/null || echo "?")
           python3 ci-gate.py result secrets "$rc" "$leaks leaks in tracked files"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: gate-secrets
@@ -109,7 +109,7 @@ jobs:
                    -strict -summary -skip ServiceMonitor,ScaledObject /out
           } || rc=$?
           python3 ci-gate.py result lint "$rc" "helm lint + 5 template variants + kubeconform"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: gate-lint
@@ -134,7 +134,7 @@ jobs:
             --format json --output /out/trivy-config-report.json \
             --severity HIGH,CRITICAL /out/default.yaml
           python3 ci-gate.py trivy-config out/trivy-config-report.json --name iac --fail-on "$FAIL_SEVERITIES"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: gate-iac
@@ -170,7 +170,7 @@ jobs:
           if [ "${#files[@]}" -gt 0 ]; then jq -s 'add' "${files[@]}" > gate-results.json; else echo '{}' > gate-results.json; fi
           python3 build-pr-comment.py > comment.json
           jq -r .body comment.json | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
           name: pre-merge-gate-results
