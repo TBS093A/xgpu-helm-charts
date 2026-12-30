@@ -10,7 +10,7 @@ images:
     pullPolicy: IfNotPresent
   frontend:
     repository: ghcr.io/tbs093a/xgpu-frontend
-    tag: "0.50.0"
+    tag: "0.51.0"
     pullPolicy: IfNotPresent
 
 imagePullSecrets: []
@@ -123,13 +123,20 @@ plugins:
     enabled: false
     image:
       repository: ghcr.io/tbs093a/xgpu-plugin-harness
-      tag: "0.6.0"
+      tag: "0.8.0"
       pullPolicy: IfNotPresent
+    coreApi: true
     secretEnv: {}
-    env: {}
+    env:
+      XGPU_HARNESS_DB_PATH: /data/harness.db
+      XGPU_HARNESS_WORKSPACES_DIR: /data/missions
+    persistence:                   # mission SQLite store + per-mission isolated RAG & Scion workspaces
+      enabled: true
+      size: 2Gi
+      mountPath: /data
     resources:
-      requests: { cpu: 20m, memory: 96Mi }
-      limits: { memory: 256Mi }
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { memory: 512Mi }
     podAnnotations: {}
     nodeSelector: {}
     tolerations: []
@@ -138,14 +145,20 @@ plugins:
     enabled: false
     image:
       repository: ghcr.io/tbs093a/xgpu-plugin-artex
-      tag: "0.6.0"
+      tag: "0.8.0"
       pullPolicy: IfNotPresent
+    coreApi: true
     secretEnv:
       XGPU_ARTEX_EMITTER_SECRET: XGPU_ARTEX_EMITTER_SECRET   # required: `openssl rand -hex 32`
-    env: {}
+    env:
+      XGPU_ARTEX_DB_PATH: /data/artex.db
+    persistence:                   # durable SQLite store for security swarms, remediations & incidents
+      enabled: true
+      size: 1Gi
+      mountPath: /data
     resources:
-      requests: { cpu: 20m, memory: 96Mi }
-      limits: { memory: 256Mi }
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { memory: 512Mi }
     podAnnotations: {}
     nodeSelector: {}
     tolerations: []
