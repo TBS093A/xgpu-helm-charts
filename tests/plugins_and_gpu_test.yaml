@@ -1,0 +1,48 @@
+suite: plugins, GPU workers and KEDA autoscaling
+templates:
+  - templates/gpu-workers.yaml
+  - templates/keda.yaml
+values:
+  - ../ci/test-values.yaml
+tests:
+  - it: renders GPU worker Deployment when gpuWorkers.enabled=true in deployment mode
+    template: templates/gpu-workers.yaml
+    set:
+      gpuWorkers.enabled: true
+      gpuWorkers.mode: deployment
+      secrets.values.XGPU_WORKER_TOKEN: unit-test-worker-token
+    asserts:
+      - isKind:
+          of: Deployment
+      - equal:
+          path: spec.template.spec.runtimeClassName
+          value: nvidia
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/tbs093a/xgpu-agent:0.20.3
+
+  - it: renders GPU worker DaemonSet when gpuWorkers.mode=daemonset
+    template: templates/gpu-workers.yaml
+    set:
+      gpuWorkers.enabled: true
+      gpuWorkers.mode: daemonset
+      secrets.values.XGPU_WORKER_TOKEN: unit-test-worker-token
+    asserts:
+      - isKind:
+          of: DaemonSet
+
+  - it: renders KEDA ScaledObjects for backend and GPU workers
+    template: templates/keda.yaml
+    set:
+      gpuWorkers.enabled: true
+      keda.enabled: true
+      secrets.values.XGPU_WORKER_TOKEN: unit-test-worker-token
+    asserts:
+      - hasDocuments:
+          count: 2
+      - documentIndex: 0
+        isKind:
+          of: ScaledObject
+      - documentIndex: 1
+        isKind:
+          of: ScaledObject

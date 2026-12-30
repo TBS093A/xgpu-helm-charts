@@ -1,10 +1,11 @@
-# POST-MERGE = release qualification of the merged develop commit.
-# release.yml starts automatically when this run is green.
+# POST-MERGE = release qualification of the merged develop commit (pre-merge gate + live kind
+# install, helm test & upgrade test). release.yml starts automatically when this run is green.
 name: post-merge
 
 on:
   push:
     branches: [develop]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,3 +18,42 @@ concurrency:
 jobs:
   gate:
     uses: ./.github/workflows/pre-merge.yml
+
+  kind-install-upgrade:
+    name: kind install, helm test & upgrade
+    needs: [gate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
+        with:
+          version: v3.16.4
+      - uses: helm/kind-action@a1b0e391336a6ee6713a0583f8c6240d70863de3 # v1.12.0
+      - name: Install chart on kind, run helm test, then verify helm upgrade
+        run: |
+          set -euo pipefail
+          helm install xgpu . \
+            --namespace xgpu --create-namespace \
+            --values ci/test-values.yaml \
+            --set backend.replicaCount=1 \
+            --set backend.podDisruptionBudget.enabled=false \
+            --set postgresql.storage=1Gi \
+            --set redis.storage=256Mi \
+            --set minio.storage=1Gi \
+            --wait --timeout 8m
+          helm test xgpu --namespace xgpu --logs
+          # Verify in-place helm upgrade preserves pods/schema cleanly
+          helm upgrade xgpu . \
+            --namespace xgpu \
+            --values ci/test-values.yaml \
+            --set backend.replicaCount=1 \
+            --set backend.podDisruptionBudget.enabled=false \
+            --set backend.config.XGPU_STORAGE_ALERT_WARNING_PERCENT=70 \
+            --set postgresql.storage=1Gi \
+            --set redis.storage=256Mi \
+            --set minio.storage=1Gi \
+            --wait --timeout 5m
+          helm test xgpu --namespace xgpu --logs

@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "xGPU Helm Chart Values",
+  "type": "object",
+  "required": ["images", "backend", "frontend", "secrets"],
+  "properties": {
+    "images": {
+      "type": "object",
+      "required": ["backend", "frontend"],
+      "properties": {
+        "backend": { "$ref": "#/definitions/imageSpec" },
+        "frontend": { "$ref": "#/definitions/imageSpec" }
+      }
+    },
+    "imagePullSecrets": { "type": "array" },
+    "nameOverride": { "type": "string" },
+    "fullnameOverride": { "type": "string" },
+    "backend": {
+      "type": "object",
+      "required": ["replicaCount", "port", "config"],
+      "properties": {
+        "replicaCount": { "type": "integer", "minimum": 1 },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "config": {
+          "type": "object",
+          "properties": {
+            "XGPU_ENV": { "type": "string", "enum": ["production", "development"] },
+            "XGPU_EVENT_BUS": { "type": "string", "enum": ["redis", "memory"] },
+            "XGPU_STORAGE_BACKEND": { "type": "string", "enum": ["minio", "s3", "local", "fake"] },
+            "XGPU_IMAGE_ADMISSION": { "type": "string", "enum": ["off", "digest", "enforce"] }
+          }
+        },
+        "autoscaling": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "minReplicas": { "type": "integer", "minimum": 1 },
+            "maxReplicas": { "type": "integer", "minimum": 1 },
+            "targetCPUUtilizationPercentage": { "type": "integer", "minimum": 1, "maximum": 100 }
+          }
+        },
+        "podDisruptionBudget": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "minAvailable": { "type": ["integer", "string"] }
+          }
+        }
+      }
+    },
+    "frontend": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "replicaCount": { "type": "integer", "minimum": 1 },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+      }
+    },
+    "plugins": {
+      "type": "object",
+      "properties": {
+        "infra": { "$ref": "#/definitions/pluginSpec" },
+        "harness": { "$ref": "#/definitions/pluginSpec" },
+        "artex": { "$ref": "#/definitions/pluginSpec" }
+      }
+    },
+    "secrets": {
+      "type": "object",
+      "properties": {
+        "existingSecret": { "type": "string" },
+        "values": { "type": "object" }
+      }
+    },
+    "postgresql": { "type": "object", "properties": { "enabled": { "type": "boolean" } } },
+    "redis": { "type": "object", "properties": { "enabled": { "type": "boolean" } } },
+    "minio": { "type": "object", "properties": { "enabled": { "type": "boolean" } } },
+    "external": { "type": "object" },
+    "storageClassName": { "type": "string" },
+    "service": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["ClusterIP", "NodePort", "LoadBalancer"] }
+      }
+    },
+    "ingress": { "type": "object" },
+    "serviceMonitor": {
+      "type": "object",
+      "properties": { "enabled": { "type": "boolean" } }
+    },
+    "gpuWorkers": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "mode": { "type": "string", "enum": ["deployment", "daemonset"] },
+        "replicaCount": { "type": "integer", "minimum": 0 },
+        "gpuCount": { "type": "integer", "minimum": 1 },
+        "runner": { "type": "string", "enum": ["native", "docker", "auto"] },
+        "image": { "$ref": "#/definitions/imageSpec" }
+      }
+    },
+    "keda": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "prometheusServerAddress": { "type": "string", "minLength": 1 }
+      }
+    },
+    "serviceAccount": {
+      "type": "object",
+      "properties": {
+        "create": { "type": "boolean" },
+        "name": { "type": "string" }
+      }
+    },
+    "podSecurityContext": { "type": "object" },
+    "containerSecurityContext": { "type": "object" }
+  },
+  "definitions": {
+    "imageSpec": {
+      "type": "object",
+      "required": ["repository", "tag"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "minLength": 1 },
+        "pullPolicy": { "type": "string", "enum": ["Always", "IfNotPresent", "Never"] }
+      }
+    },
+    "pluginSpec": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "coreApi": { "type": "boolean" },
+        "image": { "$ref": "#/definitions/imageSpec" }
+      }
+    }
+  }
+}

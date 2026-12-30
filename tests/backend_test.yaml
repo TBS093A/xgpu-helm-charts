@@ -1,0 +1,43 @@
+suite: backend control plane manifests
+templates:
+  - templates/config.yaml
+  - templates/backend.yaml
+values:
+  - ../ci/test-values.yaml
+tests:
+  - it: renders hardened non-root backend Deployment with pinned blessed image and probes
+    template: templates/backend.yaml
+    documentIndex: 0
+    asserts:
+      - isKind:
+          of: Deployment
+      - equal:
+          path: spec.replicas
+          value: 2
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation
+          value: false
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/tbs093a/xgpu-backend:0.97.2
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.httpGet.path
+          value: /health/startup
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /health/ready
+
+  - it: omits static replicas when HPA autoscaling is enabled
+    template: templates/backend.yaml
+    set:
+      backend.autoscaling.enabled: true
+    documentIndex: 0
+    asserts:
+      - isNull:
+          path: spec.replicas
