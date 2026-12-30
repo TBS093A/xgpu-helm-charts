@@ -6,11 +6,11 @@
 images:
   backend:
     repository: ghcr.io/tbs093a/xgpu-backend
-    tag: "0.93.0"
+    tag: "0.95.0"
     pullPolicy: IfNotPresent
   frontend:
     repository: ghcr.io/tbs093a/xgpu-frontend
-    tag: "0.48.0"
+    tag: "0.50.0"
     pullPolicy: IfNotPresent
 
 imagePullSecrets: []
@@ -100,7 +100,7 @@ plugins:
     enabled: false
     image:
       repository: ghcr.io/tbs093a/xgpu-plugin-infra
-      tag: "0.13.0"
+      tag: "0.14.0"
       pullPolicy: IfNotPresent
     # Host import / inventory sync through the backend's Core API with a project service-account
     # token holding servers:write and infra:import (secrets.values.XGPU_PLUGIN_INFRA_CORE_TOKEN).
@@ -123,7 +123,7 @@ plugins:
     enabled: false
     image:
       repository: ghcr.io/tbs093a/xgpu-plugin-harness
-      tag: "0.5.1"
+      tag: "0.6.0"
       pullPolicy: IfNotPresent
     secretEnv: {}
     env: {}
@@ -138,7 +138,7 @@ plugins:
     enabled: false
     image:
       repository: ghcr.io/tbs093a/xgpu-plugin-artex
-      tag: "0.5.1"
+      tag: "0.6.0"
       pullPolicy: IfNotPresent
     secretEnv:
       XGPU_ARTEX_EMITTER_SECRET: XGPU_ARTEX_EMITTER_SECRET   # required: `openssl rand -hex 32`
@@ -255,7 +255,7 @@ gpuWorkers:
   replicaCount: 1
   image:
     repository: ghcr.io/tbs093a/xgpu-agent
-    tag: "0.19.0"
+    tag: "0.19.1"
     pullPolicy: IfNotPresent
   # RuntimeClass provided by NVIDIA GPU Operator (leave empty on clusters with default NVIDIA runtime)
   runtimeClassName: nvidia
